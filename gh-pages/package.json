@@ -1,11 +1,10 @@
 {
   "name": "hk-custom-galaxy-generation",
-  "version": "1.1.7",
+  "version": "1.2.0",
   "description": "A web-based port of the Java HKCustomGalaxyGeneration",
   "main": "index.js",
   "scripts": {
     "start": "webpack serve",
-    "prebuild": "node scripts/write-build-info.cjs",
     "build": "webpack build --mode=production",
     "test": "echo \"Error: no test specified\" && exit 1",
     "tsc": "tsc --noEmit",
