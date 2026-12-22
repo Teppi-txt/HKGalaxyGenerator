@@ -130,6 +130,7 @@ function selectLeastImportantGoal(goals: Array<Obtainable>): Obtainable {
       dNumber = goalImportance;
     }
   }
+  
   return result;
 }
 
@@ -207,7 +208,7 @@ export function reduceInflation(
     if (targetPlayer) {
       console.log(`Target player: ${targetPlayer.name ?? "<unknown>"}`);
 
-      const count = geoTotals.get(targetPlayer)!.filter(t => t <= bound).length;
+      const count = geoTotals.get(targetPlayer)!.filter(t => t < bound).length;
       const goalPool = getLine(goals, targetPlayer.line).slice(0, count);
       console.log(`Goal pool size before geo limit: ${goalPool.length}`);
 
@@ -219,10 +220,11 @@ export function reduceInflation(
       const lineArray: Array<Obtainable> = getLine(goals, targetPlayer.line);
       const leastImportantGoal: Obtainable = selectLeastImportantGoal(goalPool);
 
+      if (!leastImportantGoal) return;
+
       console.log(`Selected least important goal: ${leastImportantGoal.name}`);
 
-      targetPlayer.line[targetPlayer.line.indexOf(leastImportantGoal.name)] =
-        geoGoal.name;
+      targetPlayer.line[targetPlayer.line.indexOf(leastImportantGoal.name)] = geoGoal.name;
 
       console.log(
         `Replacing ${leastImportantGoal.name} with geo ${bound / 1000}k`,
