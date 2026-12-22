@@ -1,76 +1,99 @@
 import { Board } from "./make_output";
-import { Obtainable, removeAllDependencies, removeAllDependents } from "./entities";
-import { equal_obtainable } from "./entities";
-import {getLine} from "./goal_utility";
+import {
+  CollectionGoal, MilestoneGoal, Obtainable,
+  equal_obtainable, getStrictDependencies, removeAllDependents,
+} from "./entities";
+import { getLine, getRequiredGeo } from "./goal_utility";
 
-export function isBoardValid( board: Board, goals: Obtainable[]) : boolean{
-  for (const player of board.players) {
+export function isBoardValid(board: Board, goals: Obtainable[]): boolean {
+  return board.players.every((player) => {
+    const line = getLine(goals, player.line);
+    const others = board.players
+      .filter((p) => p !== player)
+      .flatMap((p) => getLine(goals, p.line));
+    const exclusions = [board.centerGoal, ...others];
 
-    let goalsYouCantUse : Obtainable[] = [];
-    goalsYouCantUse.push(board.centerGoal);
+    return isLineValid(line, exclusions, goals) && isGeoValid(line, exclusions, goals);
+  });
+}
 
-    for (const player2 of board.players) {
-      let p2Line = getLine(goals, player2.line);
-      if (player2 !== player) {
-        goalsYouCantUse = goalsYouCantUse.concat(p2Line);
+function fail(reason: string): false {
+  console.error(reason);
+  return false;
+}
+
+function isLineValid(line: Obtainable[], exclusions: Obtainable[], goals: Obtainable[]): boolean {
+  const basePool = exclusions.reduce(removeAllDependents, goals);
+
+  return line.every((goal, step) => {
+    // later squares on this line are off limits at this point
+    const later = line.slice(step + 1);
+    let pool = basePool;
+    for (const g of later) {
+      pool = removeAllDependents(pool, g).map((p) =>
+        equal_obtainable(p, g) ? { ...p, choosable: false } : p);
+    }
+    const byName = new Map(pool.map((g) => [g.name, g]));
+
+    // this square and all earlier ones must still be possible
+    const done = line.slice(0, step + 1).map((g) => byName.get(g.name)!);
+    for (const g of done) {
+      if (!g.choosable) return fail(`cannot complete ${g.name} at step ${step + 1}`);
+
+      if (g.goalKind === "CollectionGoal") {
+        const c = g as CollectionGoal;
+        const open = c.collectionItems.filter((i) => byName.get(i.name)?.choosable);
+        if (open.length < c.count) {
+          return fail(`${c.name}: only ${open.length} of ${c.count} items available`);
+        }
       }
     }
 
-    // console.log("Player " + player.name);
-    // console.log(
-    //     "Goals you can't use: " +
-    //     goalsYouCantUse.map(g => g.name).join(", ")
-    // );
-    const lineValid = isLineValid(getLine(goals, player.line), goalsYouCantUse, goals);
-    if (!lineValid) {
-        return false;
-    }
-  }
-  return true;
-}
-
-function isLineValid( line: Obtainable[], exclusions: Obtainable[], goals: Obtainable[]) : boolean {
-  let goalPool = goals;
-
-  for (const exclusion of exclusions) {
-    goalPool = removeAllDependents(goalPool, exclusion);
-  }
-
-  //console.log(goalPool);
-
-  let goalsAfterCurrent : Array<Obtainable> = [...line];
-  let goalsUpToCurrent : Array<Obtainable> = [];
-  goalsAfterCurrent.reverse();
-  for (const goal of line) {
-    // check goal still in pool
-    if (!(goalPool.some(gl => equal_obtainable(goal, gl) && gl.choosable))) {
-        console.error("issue with: " + goal.name)
-        return false;
+    // everything the player cannot avoid obtaining by now
+    const forced = new Set<string>();
+    for (const g of done) {
+      forced.add(g.name);
+      for (const dep of getStrictDependencies(pool, g)) forced.add(dep.name);
     }
 
-    goalsUpToCurrent.push(goal);
-    goalsAfterCurrent = goalsAfterCurrent.filter(g => g.name != goal.name);
-    
-    // check goal ordering
-    let currentPool = goalPool;
-    // cant get all goals before
-    for (const g of goalsAfterCurrent) {
-      currentPool = removeAllDependents(currentPool, g);
-      currentPool = currentPool.map(gl =>
-        equal_obtainable(g, gl)
-          ? { ...gl, choosable: false }
-          : gl
-      );
-    }
+    // no forbidden collection may be completed along the way
+    for (const banned of [...exclusions, ...later]) {
+      if (banned.goalKind !== "CollectionGoal") continue;
+      const target = banned as CollectionGoal;
+      const inTarget = new Set(target.collectionItems.map((i) => i.name));
 
-    for (const goalBefore of goalsUpToCurrent) {
-      if (!(currentPool.some(gl => equal_obtainable(goalBefore, gl) && gl.choosable))) {
-        console.error("ordering issue with: " + goalBefore.name + " blocking something in " + goalsAfterCurrent.map(g => g.name));
-        return false;
+      if ([...inTarget].filter((n) => forced.has(n)).length >= target.count) {
+        return fail(`forced items complete ${target.name}`);
+      }
+
+      // a collection on this line may have too few items outside the banned one
+      for (const g of done) {
+        if (g.goalKind !== "CollectionGoal") continue;
+        const own = g as CollectionGoal;
+        const outside = own.collectionItems.filter((i) => !inTarget.has(i.name)).length;
+        if (own.count - outside >= target.count) {
+          return fail(`completing ${own.name} also completes ${target.name}`);
+        }
       }
     }
-  }
-
-  return true;
+    return true;
+  });
 }
 
+function geoBound(g: Obtainable): number {
+  const m = g as MilestoneGoal;
+  return g.goalKind === "MilestoneGoal" && m.milestoneType === "geo" ? m.milestone : Infinity;
+}
+
+function isGeoValid(line: Obtainable[], exclusions: Obtainable[], goals: Obtainable[]): boolean {
+  const totals = getRequiredGeo(line, goals, exclusions.map((g) => g.name));
+  if (totals.length < line.length) return fail(`no legal route to ${line[totals.length].name}`);
+
+  const lineTotal = totals[totals.length - 1] ?? 0;
+  const marked = exclusions.find((g) => lineTotal >= geoBound(g));
+  if (marked) return fail(`spending ${lineTotal} geo marks ${marked.name}`);
+
+  const early = line.find((g, i) => i > 0 && totals[i - 1] >= geoBound(g));
+  if (early) return fail(`${early.name} completes too early`);
+  return true;
+}

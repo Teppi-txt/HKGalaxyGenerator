@@ -4,6 +4,16 @@ const path = require("path");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 
 const srcDir = path.resolve(__dirname, 'src');
+const { execFileSync } = require("child_process");
+const webpack = require("webpack");
+
+let commit = "unknown";
+try {
+  commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
+} catch {}
+
 
 module.exports = {
   mode: "development",
@@ -31,6 +41,9 @@ module.exports = {
       favicon: `${srcDir}/favicon.ico`,
       filename: "credits.html",
       chunks: ["credits"],
+    }),
+    new webpack.DefinePlugin({
+      __COMMIT__: JSON.stringify(commit),
     }),
   ],
   module: {

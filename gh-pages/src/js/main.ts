@@ -9,6 +9,7 @@ import { isBoardValid } from "./board_solver";
 import { Obtainable } from "./entities";
 
 const all_goals = hollow_knight_goals.goals;
+declare const __COMMIT__: string;
 
 // Initialize options for center square
 const inputCenterSquare = document.getElementById("inputCenterSquare");
@@ -102,8 +103,10 @@ function generateBoard() {
   let board = generateBoardRobin({ goals, settings });
 
   while (!isBoardValid(board, goals)) {
+    settings.seed += 1;
     board = generateBoardRobin({ goals, settings });
   }
+
   output = generateBoardArray(board);
   outputElement.textContent = generateBoardJSON(board);
   generatedBoardStale = false;
@@ -126,9 +129,24 @@ outputCopyBtn.onclick = () => {
 document.getElementById("inputSeed").value = settings.seed;
 
 // Print the version at the bottom
-document.getElementById(
-  "versionDisplay"
-).textContent = `Version ${packagejson.version}`;
+
+
+
+const REPO_URL = "https://github.com/Teppi-txt/HKGalaxyGenerator";
+
+const versionDisplay = document.getElementById("versionDisplay");
+versionDisplay.textContent = `Version ${packagejson.version} - built from commit `;
+
+if (__COMMIT__ === "unknown") {
+  versionDisplay.append(__COMMIT__);
+} else {
+  const link = document.createElement("a");
+  link.href = `${REPO_URL}/commit/${__COMMIT__}`;
+  link.textContent = __COMMIT__;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  versionDisplay.append(link);
+}
 
 const showBoardBtn = document.getElementById("showBoardButton") as HTMLButtonElement;
 
@@ -206,5 +224,5 @@ function test(count: number, goals: Obtainable[]) {
     }
   }
 
-  console.log("success rate over " + count + " trials: " + wins / count + " (" + wins + "/" + count + ")");
+  console.error("success rate over " + count + " trials: " + wins / count + " (" + wins + "/" + count + ")");
 }

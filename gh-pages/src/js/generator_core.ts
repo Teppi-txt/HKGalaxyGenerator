@@ -5,6 +5,7 @@ import { GenerationSettings, hasCustomCenterSquare } from "./settings";
 import { depositTolls, injectGrubs, needsMultipleSaves, reduceInflation, selectRandomGoal } from "./goal_utility";
 import { Board } from "./make_output";
 import { RNG } from "./random";
+import { isBoardValid } from "./board_solver";
 
 const MAJORS: string[] = [
     "Monarch Wings", "Crystal Heart", "Lumafly Lantern", "Desolate Dive",
@@ -73,7 +74,18 @@ export function generateBoardRobin(
     for (let round = 0; round < 6; round++) {
         console.log("Round " + round + "");
         for (const player of players) {
-            const playerGoal: Obtainable = pickGoal(settings, player);
+            let playerGoal = pickGoal(settings, player);
+            const rejected = new Set<string>();
+            const center = centerSquare ?? { name: "none", options: [], goalKind: "AchievementGoal", choosable: true };
+
+            while (!isBoardValid({ centerGoal: center, players: players.map(p =>
+                p === player ? { ...p, line: [...p.line, playerGoal.name] } : p) }, goals)) {
+                rejected.add(playerGoal.name);
+                playerGoal = pickGoal(settings, {
+                    ...player,
+                    goalPool: player.goalPool.filter(g => !rejected.has(g.name)),
+                });
+            }
             // picks a random goal from the pool with majors and exclusions settings on
 
             for (const otherPlayer of players) {
@@ -146,7 +158,7 @@ export function generateBoardRobin(
     }
 
     // Note that this modifies players in-place
-    injectMilestoneGoals(settings, players, goals);
+    injectMilestoneGoals(settings, players, goals, centerSquare);
 
     return { players, centerGoal: centerSquare };
 }
@@ -154,7 +166,8 @@ export function generateBoardRobin(
 function injectMilestoneGoals(
     settings: GenerationSettings,
     players: Array<PlayerData>,
-    goals: Array<Obtainable>
+    goals: Array<Obtainable>,
+    centerSquare: Obtainable
 ) {
     const geoLimitChance = settings.geoLimit ? 1 : (3 / goals.length);
     const tollLimitChance = settings.tollLimit ? 1 : (2 / goals.length);
@@ -171,7 +184,7 @@ function injectMilestoneGoals(
     }
 
     if (possibilityOfGeocitation) {
-        reduceInflation(players, goals, RANDOM);
+        reduceInflation(players, goals, centerSquare, RANDOM);
     }
 
     if (possibilityOfGrubcipitation) {

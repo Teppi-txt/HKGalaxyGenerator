@@ -140,7 +140,7 @@
             "Buy 6 map pins from Iselda (All but two)"
           ],
           "effect": {
-            "geo": -930
+            "geo": -330
           }
         }
       ]
@@ -1000,7 +1000,7 @@
             "Monarch Wings"
           ],
           "effect": {},
-          "note":  "hard"
+          "notes":  "hard"
         }
       ]
     },
@@ -1065,8 +1065,6 @@
       "type": "CollectionGoal",
       "options": [
         "Crossroads Mask",
-        "Obtain 1 extra mask",
-        "Obtain 2 extra masks",
         "Stone Sanctuary Mask",
         "Bretta Mask",
         "Fungal Core Mask Shard",
@@ -1098,8 +1096,6 @@
       "type": "CollectionGoal",
       "options": [
         "Crossroads Mask",
-        "Obtain 1 extra mask",
-        "Obtain 2 extra masks",
         "Stone Sanctuary Mask",
         "Bretta Mask",
         "Fungal Core Mask Shard",
@@ -1120,7 +1116,6 @@
       "name": "Obtain 3 extra notches",
       "type": "CollectionGoal",
       "options": [
-        "Obtain 3 extra notches",
         "Salubra Notch",
         "Fog Canyon Notch",
         "Shrumals Notch",
@@ -1460,7 +1455,7 @@
       "name": "Spend 4000 geo",
       "type": "MilestoneGoal",
       "objective": "geo",
-      "amount": 5000
+      "amount": 4000
     },
     {
       "name": "Spend 5000 geo",

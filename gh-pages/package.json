@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "webpack serve",
+    "prebuild": "node scripts/write-build-info.cjs",
     "build": "webpack build --mode=production",
     "test": "echo \"Error: no test specified\" && exit 1",
     "tsc": "tsc --noEmit",
@@ -28,7 +29,7 @@
     "html-webpack-plugin": "^5.6.3",
     "ts-loader": "^9.5.2",
     "typescript": "^5.7.3",
-    "webpack": "^5.97.1",
+    "webpack": "^5.110.3",
     "webpack-cli": "^6.0.1",
     "webpack-dev-server": "^5.2.0"
   }
