@@ -6,7 +6,7 @@ Generate Hollow Knight bingo boards for the Galaxy gamemode without having to re
 
 ## What is Galaxy?
 
-Galaxy is a popular casual bingo gamemode in the Hollow Knight community played by 4 players. Each player is assigned a line of 6 squares and must complete them **in order**, without marking the center square or other players' goals.
+Galaxy is a popular casual bingo gamemode in the Hollow Knight community played by 4 players. Each player is assigned a line of 6 squares and must complete them **in order** going inwards, without marking the center square or other players' goals.
 
 BingoSync, the main bingo board hosting site, doesn't support generation of valid galaxy boards so players have to reroll boards until a valid board is found. This web app generates Galaxy boards with dependencies in mind.
 
